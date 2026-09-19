@@ -36,9 +36,9 @@ This document defines the labels used for issues and pull requests in the Midna 
 ## Component Labels
 
 - **component: cli** - Related to CLI interface
-- **component: discovery** - Related to auto-discovery
-- **component: parser** - Related to requirements parsing
-- **component: installer** - Related to package installation
+- **component: check** - Related to package checks before install
+- **component: resolve** - Related to import name to package mapping
+- **component: data** - Related to the bundled package data
 - **component: tests** - Related to testing
 - **component: ci-cd** - Related to CI/CD workflows
 
@@ -90,9 +90,9 @@ gh label create "hard" --description "Complex implementation required" --color "
 
 # Component labels
 gh label create "component: cli" --description "Related to CLI interface" --color "5319e7"
-gh label create "component: discovery" --description "Related to auto-discovery" --color "5319e7"
-gh label create "component: parser" --description "Related to requirements parsing" --color "5319e7"
-gh label create "component: installer" --description "Related to package installation" --color "5319e7"
+gh label create "component: check" --description "Related to package checks before install" --color "5319e7"
+gh label create "component: resolve" --description "Related to import name to package mapping" --color "5319e7"
+gh label create "component: data" --description "Related to the bundled package data" --color "5319e7"
 gh label create "component: tests" --description "Related to testing" --color "5319e7"
 gh label create "component: ci-cd" --description "Related to CI/CD workflows" --color "5319e7"
 

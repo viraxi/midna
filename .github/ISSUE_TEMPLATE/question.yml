@@ -9,8 +9,8 @@ body:
         Have a question about how to use Midna? Ask away!
         
         Before submitting, please check:
-        - [README](https://github.com/jassem-manita/midna/blob/main/README.md) for usage instructions
-        - [Existing discussions](https://github.com/jassem-manita/midna/discussions) for similar questions
+        - [README](https://github.com/viraxi/midna/blob/main/README.md) for usage instructions
+        - [Existing discussions](https://github.com/viraxi/midna/discussions) for similar questions
 
   - type: textarea
     id: question
@@ -43,7 +43,7 @@ body:
       value: |
         - OS: [e.g., Ubuntu 22.04, macOS 13, Windows 11]
         - Python version: [e.g., 3.11.5]
-        - Midna version: [e.g., 1.0.6]
+        - Midna version: [e.g., 2.0.0]
 
   - type: checkboxes
     id: checklist

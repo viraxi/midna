@@ -6,64 +6,42 @@ on:
   workflow_call:
 
 jobs:
-  linting:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install deps
+          python-version: "3.13"
+      - name: Install
         run: pip install -e ".[dev]"
-      - name: Black check
-        run: black --check midna/
-      - name: Flake8
-        run: flake8 midna/ tests/
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
       - name: Mypy
-        run: mypy midna/ tests/     
+        run: mypy midna tests
 
   test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
-
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-      - name: Test package installation
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Run tests
+        run: pytest --cov=midna --cov-branch --cov-report=xml
+      - name: Smoke test CLI
         run: midna --version
-      - name: Run tests with coverage
-        run: |
-          pytest tests/ \
-            --cov=midna \
-            --cov-branch \
-            --cov-report=xml \
-            --junitxml=junit.xml \
-            -o junit_family=legacy \
-            -v
-      - name: Upload coverage reports to Codecov
-        if: matrix.python-version == '3.11' && !cancelled()
+      - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.13' && !cancelled()
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage.xml
           fail_ci_if_error: false
-      - name: Upload test results to Codecov
-        if: matrix.python-version == '3.11' && !cancelled()
-        uses: codecov/test-results-action@v1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-      - name: Test CLI functionality
-        run: |
-          midna --help
-          echo "requests>=2.25.0" > test_requirements.txt
-          midna --dry-run test_requirements.txt

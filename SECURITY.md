@@ -35,15 +35,15 @@ Midna implements several security measures:
 
 - **Automated Security Scanning**: Every commit is scanned with Bandit for security issues
 - **Dependency Vulnerability Checks**: Weekly scans for known CVEs in dependencies
-- **Secure Subprocess Execution**: All pip calls use explicit `shell=False`
-- **Minimal Dependencies**: Only essential dependencies to reduce attack surface
+- **No Runtime Dependencies**: Midna uses only the Python standard library
+- **Read-Only by Design**: Midna never installs, removes or runs packages
 - **Code Review**: All changes require review before merging
 
 ### Known Security Considerations
 
-- Midna executes pip commands with user-controlled package names
-- File operations are performed on user-specified paths
-- Network requests are delegated to pip (no direct HTTP calls in Midna)
+- Midna sends package names to PyPI over HTTPS to look them up
+- Midna reads Python files under paths the user passes to it
+- A package that Midna allows is not guaranteed safe: checks catch wrong, invented and look-alike names, not malicious code in a real package
 
 ### Responsible Disclosure
 

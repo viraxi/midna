@@ -27,14 +27,14 @@ By participating in this project, you agree to maintain a respectful and collabo
    ```
 3. **Add the upstream remote**:
    ```bash
-   git remote add upstream https://github.com/jassem-manita/midna.git
+   git remote add upstream https://github.com/viraxi/midna.git
    ```
 
 ## Development Environment Setup
 
 ### Prerequisites
 
-- Python 3.8 or newer
+- Python 3.10 or newer
 - pip (comes with Python)
 - Git
 
@@ -53,11 +53,8 @@ By participating in this project, you agree to maintain a respectful and collabo
 
    This installs:
    - `pytest` and `pytest-cov` for testing
-   - `black` for code formatting
-   - `flake8` for linting
-   - `isort` for import sorting
+   - `ruff` for linting, import sorting and formatting
    - `mypy` for type checking
-   - `build` and `twine` for packaging
 
 3. **Verify the installation**:
    ```bash
@@ -71,30 +68,19 @@ We follow standard Python conventions to maintain code quality and consistency.
 
 ### Formatting
 
-- **Line Length**: Maximum 100 characters
-- **Indentation**: 4 spaces (no tabs)
-- **Quotes**: Prefer double quotes for strings
+Formatting is enforced by `ruff format` (79-character lines, double quotes). Settings live in `pyproject.toml`.
 
 ### Tools
 
-1. **Black** (code formatter):
+1. **Ruff** (lint, import sorting, formatting):
    ```bash
-   black midna/ tests/
+   ruff check .
+   ruff format .
    ```
 
-2. **isort** (import sorting):
+2. **mypy** (strict type checking):
    ```bash
-   isort midna/ tests/
-   ```
-
-3. **Flake8** (linting):
-   ```bash
-   flake8 midna/ tests/ --max-line-length=100
-   ```
-
-4. **mypy** (type checking):
-   ```bash
-   mypy midna/ --ignore-missing-imports
+   mypy midna tests
    ```
 
 ### Docstrings
@@ -141,12 +127,12 @@ pytest tests/ --cov=midna --cov-report=html
 
 Run specific test file:
 ```bash
-pytest tests/test_midna.py
+pytest tests/test_cli.py
 ```
 
 Run specific test function:
 ```bash
-pytest tests/test_midna.py::test_function_name
+pytest tests/test_cli.py::test_version
 ```
 
 ### Writing Tests
@@ -177,12 +163,12 @@ Before submitting a PR, run security checks:
 
 1. **Bandit** (security linter):
    ```bash
-   bandit -r midna/ -x tests,test
+   bandit -r midna -ll
    ```
 
 2. **pip-audit** (dependency vulnerability scanner):
    ```bash
-   pip-audit
+   pip-audit --desc on .
    ```
 
 ## Commit Conventions
@@ -214,19 +200,13 @@ We follow conventional commit messages for clarity and automatic changelog gener
 ### Examples
 
 ```bash
-feat(discovery): add support for Poetry pyproject.toml format
-
-Implemented parser for Poetry-style pyproject.toml files to support
-auto-discovery in Poetry-based projects.
+feat(check): flag projects that were archived on PyPI
 
 Closes #123
 ```
 
 ```bash
-fix(installer): handle network timeout errors gracefully
-
-Added retry logic and better error messages when pip installation
-fails due to network issues.
+fix(resolve): map the bs4 import to beautifulsoup4
 ```
 
 ```bash
@@ -244,18 +224,11 @@ docs: update README with new CLI options
 
 3. **Run all checks**:
    ```bash
-   # Format code
-   black midna/ tests/
-   isort midna/ tests/
-   
-   # Run linting
-   flake8 midna/ tests/ --max-line-length=100
-   
-   # Run tests
-   pytest tests/ --cov=midna
-   
-   # Run security checks
-   bandit -r midna/ -x tests,test
+   ruff format .
+   ruff check .
+   mypy midna tests
+   pytest --cov=midna
+   bandit -r midna -ll
    ```
 
 4. **Commit your changes** using conventional commit messages:
@@ -281,7 +254,7 @@ docs: update README with new CLI options
 
 Before submitting, ensure:
 
-- [ ] Code follows style guidelines (Black, isort, Flake8)
+- [ ] Ruff and mypy pass
 - [ ] All tests pass
 - [ ] New tests added for new functionality
 - [ ] Documentation updated (README, docstrings, etc.)
@@ -294,15 +267,15 @@ Before submitting, ensure:
 If you discover a security vulnerability, please follow our security policy:
 
 1. **Do NOT** open a public issue
-2. Review [SECURITY.md](https://github.com/jassem-manita/midna/blob/main/SECURITY.md)
+2. Review [SECURITY.md](https://github.com/viraxi/midna/blob/main/SECURITY.md)
 3. Report the vulnerability privately through GitHub's security advisory feature
 
 ## Questions?
 
 If you have questions or need help:
 
-- Open a [GitHub Discussion](https://github.com/jassem-manita/midna/discussions)
-- Check existing [Issues](https://github.com/jassem-manita/midna/issues)
+- Open a [GitHub Discussion](https://github.com/viraxi/midna/discussions)
+- Check existing [Issues](https://github.com/viraxi/midna/issues)
 - Reach out to the maintainer: Jassem Manita ([@jassem-manita](https://github.com/jassem-manita))
 
 Thank you for contributing to Midna!

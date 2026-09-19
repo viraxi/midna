@@ -70,7 +70,7 @@ body:
       options:
         - label: I have searched existing issues to ensure this feature hasn't been requested
           required: true
-        - label: This feature aligns with Midna's purpose (Python package management)
+        - label: This feature aligns with Midna's purpose (checking packages before AI agents install them)
           required: true
         - label: I would be willing to contribute to implementing this feature
           required: false

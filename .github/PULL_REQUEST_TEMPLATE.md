@@ -28,9 +28,10 @@ Fixes #(issue)
 ### Test Commands Run
 
 ```bash
-pytest tests/
-flake8 midna/ tests/
-black --check midna/ tests/
+pytest
+ruff check .
+ruff format --check .
+mypy midna tests
 ```
 
 ### Test Results
@@ -42,7 +43,7 @@ black --check midna/ tests/
 
 ## Code Quality Checklist
 
-- [ ] Code follows the project's style guidelines (Black, isort, Flake8)
+- [ ] Ruff and mypy pass
 - [ ] Self-review of code completed
 - [ ] Code is commented where necessary
 - [ ] Docstrings added/updated (Google-style format)
