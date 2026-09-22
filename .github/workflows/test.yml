@@ -37,7 +37,10 @@ jobs:
       - name: Run tests
         run: pytest --cov=midna --cov-branch --cov-report=xml
       - name: Smoke test CLI
-        run: midna --version
+        run: |
+          midna --version
+          midna check requests
+          midna resolve --from midna
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.13' && !cancelled()
         uses: codecov/codecov-action@v5

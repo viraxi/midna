@@ -53,6 +53,9 @@ version = { attr = "midna.__version__" }
 [tool.setuptools.packages.find]
 include = ["midna", "midna.*"]
 
+[tool.setuptools.package-data]
+midna = ["data/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

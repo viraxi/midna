@@ -10,15 +10,77 @@ Coding agents install Python packages by guessing their names. A guess can be wr
 
 Midna checks a package before the agent installs it, then lets it through, stops it, or points to the right name.
 
-## Status
+## Install
 
-Midna 2 is in development and replaces the 1.x auto-installer, which installed whatever names it found in import statements. The 1.x line is still on PyPI: `pip install "midna<2"`.
+```bash
+pip install midna        # or: uv tool install midna / pipx install midna
+```
+
+Midna 2 replaces the 1.x auto-installer, which installed whatever names it found in import statements. The 1.x line is still on PyPI: `pip install "midna<2"`.
+
+## Check a package before installing it
+
+```console
+$ midna check requests cv2 reqeusts
+ok     requests: one of the 15,000 most downloaded packages
+block  cv2: cv2 is the import name of opencv-python. Did you mean opencv-python?
+block  reqeusts: one typo away from the popular package requests; does not exist on PyPI. Did you mean requests?
+```
+
+Each package gets a verdict:
+
+| Verdict | Meaning | When |
+| --- | --- | --- |
+| `ok` | Install it | A top-15,000 package, or an established project on PyPI |
+| `warn` | Look before installing | Archived or deprecated, every release yanked, published less than 30 days ago, one typo from a popular package but established, an import name that is also a package, a path or URL instead of a name, or PyPI could not be reached |
+| `block` | Do not install | Does not exist, quarantined by PyPI, nothing to install, an import name rather than a package, or a new project one typo from a popular package |
+
+The exit status is `0` when every package is `ok` and `1` otherwise, so `midna check X && pip install X` is safe to run. Requirements with versions and extras (`"numpy>=2"`, `"requests[socks]"`) are accepted.
+
+## Find the package behind an import
+
+```console
+$ midna resolve cv2 yaml json
+cv2   opencv-python (alternatives: opencv-python-headless, opencv-contrib-python, opencv-contrib-python-headless)
+json  standard library, nothing to install
+yaml  PyYAML
+
+$ midna resolve --from src/      # every third-party import in a file or directory
+```
+
+Standard library modules, relative imports and the project's own modules are left out. Imports that Midna has no mapping for are assumed to share the package's name; run `midna check` on the result.
+
+## For agents
+
+Add `--json` to any command for machine-readable output:
+
+```console
+$ midna check --json cv2
+{"ok": false, "results": [{"requirement": "cv2", "name": "cv2", "verdict": "block", "reasons": ["cv2 is the import name of opencv-python"], "suggestion": "opencv-python"}]}
+```
+
+Until the 2.1 hook lands, add this to your agent instructions (`CLAUDE.md`, `AGENTS.md`, ...):
+
+```markdown
+Before installing any Python package, run `midna check --json <package>`.
+Install only when "ok" is true. On "block", do not install it; use the
+suggestion if there is one. On "warn", tell me the reasons and ask first.
+```
+
+## How it works
+
+- **Import names:** a curated map of 100+ imports whose package has another name (`cv2`, `sklearn`, `yaml`, `PIL`, `bs4`, ...), checked against the contents of the real packages.
+- **Popularity:** a bundled list of the 15,000 most downloaded PyPI projects ([top-pypi-packages](https://github.com/hugovk/top-pypi-packages)); refresh it with `python scripts/update_popular.py`. Popular packages are answered offline.
+- **Look-alikes:** names one insertion, deletion, substitution or swap away from a popular package.
+- **PyPI:** everything else is looked up in the [Simple API](https://peps.python.org/pep-0691/): existence, first release date, yanked files, and [project status](https://peps.python.org/pep-0792/) (archived, deprecated, quarantined).
+
+A package that passes is not proven safe: Midna catches wrong, invented and look-alike names, not malicious code inside a real package.
 
 ## Roadmap
 
 | Version | What ships |
 | --- | --- |
-| 2.0 | Import name to package name mapping, and `midna check <package>`: does it exist, is it new, is it a look-alike |
+| 2.0 | `midna check` and `midna resolve` (this release) |
 | 2.1 | A ready-made Claude Code hook that runs the check before every install |
 | 2.2 | An MCP server so any agent can call Midna directly |
 | 2.3 | `midna status`: what the project imports, declares, has installed and no longer uses |
