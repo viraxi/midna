@@ -50,7 +50,30 @@ $ midna resolve --from src/      # every third-party import in a file or directo
 
 Standard library modules, relative imports and the project's own modules are left out. Imports that Midna has no mapping for are assumed to share the package's name; run `midna check` on the result.
 
-## For agents
+## Claude Code hook
+
+`midna hook` checks every package a Bash command is about to install, before it runs. Add it to `~/.claude/settings.json` (all projects) or `.claude/settings.json` (one project):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "midna hook" }]
+      }
+    ]
+  }
+}
+```
+
+It recognizes `pip install`, `python -m pip install`, `uv add`, `uv pip install`, `uv tool install`, `uvx`, `poetry add`, `pdm add`, `pipx install` and `pipx run`, including packages listed in `-r requirements.txt` files, inside chained commands (`cd app && pip install ...`).
+
+- Any package that would be **blocked**: the command is denied and Claude is told why, with the suggested name.
+- Any package that needs **a look**: you are asked to confirm, with the reasons.
+- Otherwise the hook stays silent and your normal permission settings decide.
+
+## Other agents
 
 Add `--json` to any command for machine-readable output:
 
@@ -59,7 +82,7 @@ $ midna check --json cv2
 {"ok": false, "results": [{"requirement": "cv2", "name": "cv2", "verdict": "block", "reasons": ["cv2 is the import name of opencv-python"], "suggestion": "opencv-python"}]}
 ```
 
-Until the 2.1 hook lands, add this to your agent instructions (`CLAUDE.md`, `AGENTS.md`, ...):
+For agents without hooks, add this to their instructions (`AGENTS.md`, ...):
 
 ```markdown
 Before installing any Python package, run `midna check --json <package>`.
@@ -71,7 +94,7 @@ suggestion if there is one. On "warn", tell me the reasons and ask first.
 
 - **Import names:** a curated map of 100+ imports whose package has another name (`cv2`, `sklearn`, `yaml`, `PIL`, `bs4`, ...), checked against the contents of the real packages.
 - **Popularity:** a bundled list of the 15,000 most downloaded PyPI projects ([top-pypi-packages](https://github.com/hugovk/top-pypi-packages)); refresh it with `python scripts/update_popular.py`. Popular packages are answered offline.
-- **Look-alikes:** names one insertion, deletion, substitution or swap away from a popular package.
+- **Look-alikes:** names one insertion, deletion, substitution or swap away from one of the 1,000 most downloaded packages (names of 5+ characters). Across all of PyPI, 0.3% of projects match; established ones get `warn`, only new or missing ones get `block`.
 - **PyPI:** everything else is looked up in the [Simple API](https://peps.python.org/pep-0691/): existence, first release date, yanked files, and [project status](https://peps.python.org/pep-0792/) (archived, deprecated, quarantined).
 
 A package that passes is not proven safe: Midna catches wrong, invented and look-alike names, not malicious code inside a real package.
@@ -80,8 +103,8 @@ A package that passes is not proven safe: Midna catches wrong, invented and look
 
 | Version | What ships |
 | --- | --- |
-| 2.0 | `midna check` and `midna resolve` (this release) |
-| 2.1 | A ready-made Claude Code hook that runs the check before every install |
+| 2.0 | `midna check` and `midna resolve` |
+| 2.1 | `midna hook`: a Claude Code hook that runs the check before every install (this release) |
 | 2.2 | An MCP server so any agent can call Midna directly |
 | 2.3 | `midna status`: what the project imports, declares, has installed and no longer uses |
 

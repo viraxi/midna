@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from midna import pypi
-from midna.check import BLOCK, OK, WARN, check, one_edit_apart
+from midna.check import BLOCK, OK, WARN, check, lookalike, one_edit_apart
 
 NOW = datetime(2026, 9, 1, tzinfo=timezone.utc)
 
@@ -39,6 +39,13 @@ def project(
 def test_one_edit_apart(a: str, b: str, expected: bool) -> None:
     assert one_edit_apart(a, b) is expected
     assert one_edit_apart(b, a) is expected
+
+
+def test_lookalike_targets() -> None:
+    assert lookalike("reqeusts") == "requests"
+    assert lookalike("pandsa") == "pandas"
+    # Too short to judge: tqdm has many legitimate one-typo neighbours.
+    assert lookalike("tqdn") is None
 
 
 def test_import_name_is_blocked() -> None:

@@ -8,7 +8,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__
+from . import __version__, hook
 from .check import OK, check
 from .imports import scan
 from .resolve import STDLIB, resolve
@@ -21,6 +21,10 @@ package is ok, 1 when any needs a look (warn) or must not be installed
 RESOLVE_HELP = """\
 Show which PyPI package provides an import, for example cv2 ->
 opencv-python. Give module names, or --from to scan Python files."""
+
+HOOK_HELP = """\
+Run as a Claude Code PreToolUse hook: read the event on stdin and deny or
+ask about Bash commands that install packages which fail the check."""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -70,6 +74,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="scan a Python file or directory for imports (repeatable)",
     )
+
+    commands.add_parser(
+        "hook",
+        help="Claude Code hook that checks installs before they run",
+        description=HOOK_HELP,
+    )
     return parser
 
 
@@ -80,11 +90,7 @@ def run_check(args: argparse.Namespace) -> int:
         print(json.dumps({"ok": ok, "results": [asdict(r) for r in results]}))
     else:
         for result in results:
-            line = f"{result.verdict:<5}  {result.requirement}: "
-            line += "; ".join(result.reasons)
-            if result.suggestion:
-                line += f". Did you mean {result.suggestion}?"
-            print(line)
+            print(f"{result.verdict:<5}  {result.summary()}")
     return 0 if ok else 1
 
 
@@ -128,9 +134,22 @@ def run_resolve(
     return 0
 
 
+def run_hook() -> int:
+    try:
+        output = hook.run(sys.stdin.read())
+    except (ValueError, AttributeError) as error:
+        print(f"midna hook: invalid event on stdin ({error})", file=sys.stderr)
+        return 1
+    if output:
+        print(output)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "check":
         return run_check(args)
+    if args.command == "hook":
+        return run_hook()
     return run_resolve(args, parser)
