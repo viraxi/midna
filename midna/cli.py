@@ -5,13 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import asdict
 from pathlib import Path
 
-from . import __version__, hook
-from .check import OK, check
-from .imports import scan
-from .resolve import STDLIB, resolve
+from . import __version__, hook, mcp
+from .check import Result
+from .reports import check_report, resolve_report
+from .resolve import STDLIB
 
 CHECK_HELP = """\
 Check packages before installing them. Exit status is 0 when every
@@ -25,6 +24,10 @@ opencv-python. Give module names, or --from to scan Python files."""
 HOOK_HELP = """\
 Run as a Claude Code PreToolUse hook: read the event on stdin and deny or
 ask about Bash commands that install packages which fail the check."""
+
+MCP_HELP = """\
+Run an MCP server on stdin/stdout with the tools check_packages and
+resolve_imports."""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -80,18 +83,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Claude Code hook that checks installs before they run",
         description=HOOK_HELP,
     )
+    commands.add_parser(
+        "mcp", help="run the MCP server over stdio", description=MCP_HELP
+    )
     return parser
 
 
 def run_check(args: argparse.Namespace) -> int:
-    results = [check(requirement) for requirement in args.requirements]
-    ok = all(result.verdict == OK for result in results)
+    report = check_report(args.requirements)
     if args.json:
-        print(json.dumps({"ok": ok, "results": [asdict(r) for r in results]}))
+        print(json.dumps(report))
     else:
-        for result in results:
-            print(f"{result.verdict:<5}  {result.summary()}")
-    return 0 if ok else 1
+        for result in report["results"]:
+            print(f"{result['verdict']:<5}  {Result(**result).summary()}")
+    return 0 if report["ok"] else 1
 
 
 def run_resolve(
@@ -99,37 +104,26 @@ def run_resolve(
 ) -> int:
     if not args.modules and not args.paths:
         parser.error("give at least one MODULE or --from PATH")
-    modules = set(args.modules)
-    unreadable: list[str] = []
-    for path in args.paths:
-        if not path.exists():
-            parser.error(f"{path} does not exist")
-        found = scan(path)
-        modules |= found.modules
-        unreadable += [str(source) for source in found.unreadable]
-    resolutions = [resolve(module) for module in sorted(modules)]
+    try:
+        report = resolve_report(args.modules, args.paths)
+    except FileNotFoundError as error:
+        parser.error(str(error))
 
     if args.json:
-        print(
-            json.dumps(
-                {
-                    "results": [asdict(r) for r in resolutions],
-                    "unreadable": unreadable,
-                }
-            )
-        )
+        print(json.dumps(report))
         return 0
-    width = max((len(r.module) for r in resolutions), default=0)
-    for resolution in resolutions:
-        if resolution.source == STDLIB:
+    results = report["results"]
+    width = max((len(r["module"]) for r in results), default=0)
+    for result in results:
+        packages = result["packages"]
+        if result["source"] == STDLIB:
             answer = "standard library, nothing to install"
         else:
-            answer = resolution.packages[0]
-            if len(resolution.packages) > 1:
-                others = ", ".join(resolution.packages[1:])
-                answer += f" (alternatives: {others})"
-        print(f"{resolution.module:<{width}}  {answer}")
-    for source in unreadable:
+            answer = packages[0]
+            if len(packages) > 1:
+                answer += f" (alternatives: {', '.join(packages[1:])})"
+        print(f"{result['module']:<{width}}  {answer}")
+    for source in report["unreadable"]:
         print(f"midna: could not parse {source}", file=sys.stderr)
     return 0
 
@@ -152,4 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         return run_check(args)
     if args.command == "hook":
         return run_hook()
+    if args.command == "mcp":
+        mcp.serve(sys.stdin, sys.stdout)
+        return 0
     return run_resolve(args, parser)

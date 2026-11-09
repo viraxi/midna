@@ -73,6 +73,15 @@ It recognizes `pip install`, `python -m pip install`, `uv add`, `uv pip install`
 - Any package that needs **a look**: you are asked to confirm, with the reasons.
 - Otherwise the hook stays silent and your normal permission settings decide.
 
+## MCP server
+
+`midna mcp` runs an [MCP](https://modelcontextprotocol.io) server over stdio with two tools:
+
+- `check_packages` (`packages`: list of names or requirements): the same report as `midna check --json`.
+- `resolve_imports` (`modules` and/or `paths`): the same report as `midna resolve --json`.
+
+Add it to Claude Code with `claude mcp add midna -- midna mcp`, or to any MCP client as the command `midna mcp`. It speaks the current protocol (2026-07-28) and the handshake-based revisions back to 2024-11-05, and needs no extra dependencies.
+
 ## Other agents
 
 Add `--json` to any command for machine-readable output:
@@ -104,8 +113,8 @@ A package that passes is not proven safe: Midna catches wrong, invented and look
 | Version | What ships |
 | --- | --- |
 | 2.0 | `midna check` and `midna resolve` |
-| 2.1 | `midna hook`: a Claude Code hook that runs the check before every install (this release) |
-| 2.2 | An MCP server so any agent can call Midna directly |
+| 2.1 | `midna hook`: a Claude Code hook that runs the check before every install |
+| 2.2 | `midna mcp`: an MCP server so any agent can call Midna directly (this release) |
 | 2.3 | `midna status`: what the project imports, declares, has installed and no longer uses |
 
 ## Design principles
