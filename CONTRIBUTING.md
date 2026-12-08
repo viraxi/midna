@@ -34,7 +34,7 @@ By participating in this project, you agree to maintain a respectful and collabo
 
 ### Prerequisites
 
-- Python 3.10 or newer
+- Python 3.11 or newer
 - pip (comes with Python)
 - Git
 

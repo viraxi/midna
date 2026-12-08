@@ -16,6 +16,8 @@ Midna checks a package before the agent installs it, then lets it through, stops
 pip install midna        # or: uv tool install midna / pipx install midna
 ```
 
+Requires Python 3.11 or newer.
+
 Midna 2 replaces the 1.x auto-installer, which installed whatever names it found in import statements. The 1.x line is still on PyPI: `pip install "midna<2"`.
 
 ## Check a package before installing it
@@ -49,6 +51,30 @@ $ midna resolve --from src/      # every third-party import in a file or directo
 ```
 
 Standard library modules, relative imports and the project's own modules are left out. Imports that Midna has no mapping for are assumed to share the package's name; run `midna check` on the result.
+
+## See what a project really uses
+
+```console
+$ midna status
+Environment: .venv
+Declared in: pyproject.toml
+
+import    package          declared  installed
+bs4       beautifulsoup4   no        4.15.0
+dateutil  python-dateutil  yes       4.0.0
+requests  requests         no        missing
+yaml      PyYAML           yes       6.0.5
+
+Declared but never imported: flask
+```
+
+`midna status [PATH]` compares three things:
+
+- **Imports**, scanned from every Python file in the project.
+- **Declarations** in `pyproject.toml` (`[project]` dependencies and optional dependencies, `[dependency-groups]`, Poetry) and `requirements*.txt`.
+- **Installed packages** in the project's virtual environment: `./.venv`, `./venv` or `./env`, else `$VIRTUAL_ENV`, else the one given with `--env`. The environment's own metadata maps imports to packages, so the versions shown are the ones the code actually runs against.
+
+"Declared but never imported" lists runtime dependencies only. A package used as a command or a plugin (`gunicorn`, `uvicorn`) shows up there too, so treat that list as a hint.
 
 ## Claude Code hook
 
@@ -114,8 +140,8 @@ A package that passes is not proven safe: Midna catches wrong, invented and look
 | --- | --- |
 | 2.0 | `midna check` and `midna resolve` |
 | 2.1 | `midna hook`: a Claude Code hook that runs the check before every install |
-| 2.2 | `midna mcp`: an MCP server so any agent can call Midna directly (this release) |
-| 2.3 | `midna status`: what the project imports, declares, has installed and no longer uses |
+| 2.2 | `midna mcp`: an MCP server so any agent can call Midna directly |
+| 2.3 | `midna status`: what the project imports, declares, has installed and no longer uses (this release) |
 
 ## Design principles
 

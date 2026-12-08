@@ -3,7 +3,7 @@ import json
 import re
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.message import Message
 
 import pytest
@@ -46,7 +46,7 @@ def test_parses_project(monkeypatch: pytest.MonkeyPatch) -> None:
     assert pypi.fetch("demo") == pypi.Project(
         name="demo",
         status="archived",
-        first_upload=datetime(2023, 5, 6, 7, 8, 9, tzinfo=timezone.utc),
+        first_upload=datetime(2023, 5, 6, 7, 8, 9, tzinfo=UTC),
         files=2,
         yanked_files=1,
     )

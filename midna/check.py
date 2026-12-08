@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import cache
 from importlib.resources import files
 
@@ -140,7 +140,7 @@ def check(requirement: str, now: datetime | None = None) -> Result:
         result.reasons.append("every release has been yanked")
     new = False
     if project.first_upload is not None:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         age = now - project.first_upload
         if age < NEW_PROJECT_AGE:
             new = True

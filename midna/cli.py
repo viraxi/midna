@@ -11,6 +11,7 @@ from . import __version__, hook, mcp
 from .check import Result
 from .reports import check_report, resolve_report
 from .resolve import STDLIB
+from .status import status
 
 CHECK_HELP = """\
 Check packages before installing them. Exit status is 0 when every
@@ -24,6 +25,11 @@ opencv-python. Give module names, or --from to scan Python files."""
 HOOK_HELP = """\
 Run as a Claude Code PreToolUse hook: read the event on stdin and deny or
 ask about Bash commands that install packages which fail the check."""
+
+STATUS_HELP = """\
+Compare what a project imports with what it declares (pyproject.toml,
+requirements*.txt) and what its virtual environment has installed. The
+environment is ./.venv, ./venv or ./env, else $VIRTUAL_ENV, else --env."""
 
 MCP_HELP = """\
 Run an MCP server on stdin/stdout with the tools check_packages and
@@ -78,6 +84,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="scan a Python file or directory for imports (repeatable)",
     )
 
+    status_parser = commands.add_parser(
+        "status",
+        parents=[output],
+        help="compare imports, declared and installed packages",
+        description=STATUS_HELP,
+    )
+    status_parser.add_argument(
+        "root",
+        nargs="?",
+        default=Path("."),
+        type=Path,
+        metavar="PATH",
+        help="project directory (default: current directory)",
+    )
+    status_parser.add_argument(
+        "--env", type=Path, metavar="DIR", help="virtual environment to read"
+    )
+
     commands.add_parser(
         "hook",
         help="Claude Code hook that checks installs before they run",
@@ -128,6 +152,41 @@ def run_resolve(
     return 0
 
 
+def run_status(
+    args: argparse.Namespace, parser: argparse.ArgumentParser
+) -> int:
+    if not args.root.is_dir():
+        parser.error(f"{args.root} is not a directory")
+    if args.env and not (args.env / "pyvenv.cfg").is_file():
+        parser.error(f"{args.env} is not a virtual environment")
+    report = status(args.root, args.env)
+    if args.json:
+        print(json.dumps(report))
+        return 0
+
+    environment = report["environment"]
+    print(f"Environment: {environment or 'none found'}")
+    print(f"Declared in: {', '.join(report['declared_in']) or 'nothing'}")
+    rows = [("import", "package", "declared", "installed")]
+    for item in report["imports"]:
+        installed = item["installed"] or ("missing" if environment else "?")
+        declared = "yes" if item["declared"] else "no"
+        rows.append((item["module"], item["package"], declared, installed))
+    widths = [max(len(row[i]) for row in rows) for i in range(4)]
+    print()
+    for row in rows:
+        print(
+            "  ".join(
+                cell.ljust(w) for cell, w in zip(row, widths, strict=True)
+            ).rstrip()
+        )
+    if report["unused"]:
+        print(f"\nDeclared but never imported: {', '.join(report['unused'])}")
+    for source in report["unreadable"]:
+        print(f"midna: could not parse {source}", file=sys.stderr)
+    return 0
+
+
 def run_hook() -> int:
     try:
         output = hook.run(sys.stdin.read())
@@ -146,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_check(args)
     if args.command == "hook":
         return run_hook()
+    if args.command == "status":
+        return run_status(args, parser)
     if args.command == "mcp":
         mcp.serve(sys.stdin, sys.stdout)
         return 0
