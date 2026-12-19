@@ -49,31 +49,47 @@ def imported_modules(source: bytes) -> set[str]:
     return modules
 
 
-def local_modules(path: Path, sources: list[Path]) -> set[str]:
-    """Names that refer to the scanned code itself rather than a package."""
-    if path.is_file():
-        siblings = path.parent
-        return {p.stem for p in siblings.glob("*.py")} | {
-            p.parent.name for p in siblings.glob("*/__init__.py")
-        }
-    return {p.stem for p in sources} | {p.parent.name for p in sources}
+def modules_in(directory: Path) -> set[str]:
+    """Modules and packages importable from ``directory``."""
+    if not directory.is_dir():
+        return set()
+    return {p.stem for p in directory.glob("*.py")} | {
+        p.parent.name for p in directory.glob("*/*.py")
+    }
 
 
 def scan(path: Path) -> Scan:
-    """Collect the third-party modules imported by a file or directory."""
+    """Collect the third-party modules imported by a file or directory.
+
+    Local names are those Python could import from the project itself:
+    any directory holding Python files (a package, wherever it is run
+    from), modules at the top of the project or its src/ directory, and,
+    for a script outside a package, the modules next to it.
+    """
+    root = path if path.is_dir() else path.parent
     sources = [path] if path.is_file() else python_files(path)
+    local = modules_in(root) | modules_in(root / "src") | {root.name}
+    local |= {source.parent.name for source in sources}
+    beside: dict[Path, set[str]] = {}
     result = Scan()
     for source in sources:
         try:
-            result.modules |= imported_modules(source.read_bytes())
+            modules = imported_modules(source.read_bytes())
         except (OSError, SyntaxError, ValueError):
             result.unreadable.append(source)
-    local = local_modules(path, sources)
-    result.modules = {
-        module
-        for module in result.modules
-        if not is_stdlib(module)
-        and module not in local
-        and not module.startswith("_")
-    }
+            continue
+        folder = source.parent
+        if folder not in beside:
+            # Inside a package, imports are absolute, not from siblings.
+            # A single file is taken to be a script, run from its folder.
+            in_package = path.is_dir() and (folder / "__init__.py").is_file()
+            beside[folder] = set() if in_package else modules_in(folder)
+        result.modules |= {
+            module
+            for module in modules
+            if not is_stdlib(module)
+            and module not in local
+            and module not in beside[folder]
+            and not module.startswith("_")
+        }
     return result

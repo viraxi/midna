@@ -44,6 +44,15 @@ def test_package_needing_a_look_asks() -> None:
     assert "Did you mean beautifulsoup4?" in result[1]
 
 
+def test_what_cannot_be_checked_asks() -> None:
+    result = decision(bash("pip install -r missing.txt"))
+    assert result == (
+        "ask",
+        "midna found packages that need a look:\n"
+        "- not checked: could not read missing.txt",
+    )
+
+
 @pytest.mark.parametrize(
     "event",
     [

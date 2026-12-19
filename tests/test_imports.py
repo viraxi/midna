@@ -42,3 +42,31 @@ def test_scan_file_treats_siblings_as_local(tmp_path: Path) -> None:
     script = write(tmp_path / "main.py", "import utils, pkg, yaml\n")
 
     assert scan(script).modules == {"yaml"}
+
+
+def test_only_siblings_and_top_level_names_are_local(tmp_path: Path) -> None:
+    write(tmp_path / "main.py", "import redis\nimport app\nimport core\n")
+    write(tmp_path / "app" / "__init__.py", "")
+    write(tmp_path / "app" / "redis.py", "import redis\n")
+    write(tmp_path / "src" / "core" / "__init__.py", "import helpers\n")
+    write(tmp_path / "tests" / "helpers.py", "")
+    write(tmp_path / "tests" / "test_x.py", "import helpers\n")
+
+    # app/redis.py is local only to its own package, and the
+    # src/core/__init__.py import of helpers has no sibling to match.
+    assert scan(tmp_path).modules == {"redis", "helpers"}
+
+
+def test_packages_and_package_modules(tmp_path: Path) -> None:
+    # backend/app is run from backend/, so "app" is the project's own.
+    write(tmp_path / "backend" / "app" / "__init__.py", "")
+    write(
+        tmp_path / "backend" / "app" / "routes.py",
+        "from app.models import X\n",
+    )
+    write(tmp_path / "backend" / "app" / "models.py", "")
+    # Inside a package, "import celery" means the real celery package.
+    write(tmp_path / "proj" / "__init__.py", "")
+    write(tmp_path / "proj" / "celery.py", "from celery import Celery\n")
+
+    assert scan(tmp_path).modules == {"celery"}

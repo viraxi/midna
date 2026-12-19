@@ -56,10 +56,12 @@ def declared_packages(root: Path) -> Declared:
             declared.sources.append(pyproject.name)
             add_pyproject(declared, data)
     for path in sorted(root.glob("requirements*.txt")):
+        requirements, unreadable = read_requirements(path)
+        declared.unreadable += [str(p.relative_to(root)) for p in unreadable]
+        if path in unreadable:
+            continue
         declared.sources.append(path.name)
-        declared.add(
-            read_requirements(path), runtime=path.name == "requirements.txt"
-        )
+        declared.add(requirements, runtime=path.name == "requirements.txt")
     return declared
 
 

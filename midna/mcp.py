@@ -8,6 +8,8 @@ an ``initialize`` handshake.
 from __future__ import annotations
 
 import json
+import sys
+import traceback
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -22,6 +24,7 @@ PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
 INVALID_PARAMS = -32602
+INTERNAL_ERROR = -32603
 UNSUPPORTED_VERSION = -32022
 
 SERVER_INFO = {"name": "midna", "version": __version__}
@@ -177,7 +180,12 @@ def handle(message: Any) -> dict[str, Any] | None:
         return error_response(
             request_id, INVALID_PARAMS, "params must be an object"
         )
-    version = (params.get("_meta") or {}).get(VERSION_KEY)
+    meta = params.get("_meta") or {}
+    if not isinstance(meta, dict):
+        return error_response(
+            request_id, INVALID_PARAMS, "_meta must be an object"
+        )
+    version = meta.get(VERSION_KEY)
     try:
         if version is not None and version not in MODERN_VERSIONS:
             raise RPCError(
@@ -216,7 +224,16 @@ def serve(stdin: TextIO, stdout: TextIO) -> None:
         except ValueError:
             response = error_response(None, PARSE_ERROR, "Parse error")
         else:
-            response = handle(message)
+            try:
+                response = handle(message)
+            except Exception:  # one bad request must not end the server
+                traceback.print_exc(file=sys.stderr)
+                request_id = (
+                    message.get("id") if isinstance(message, dict) else None
+                )
+                response = error_response(
+                    request_id, INTERNAL_ERROR, "Internal error"
+                )
         if response is not None:
             stdout.write(json.dumps(response) + "\n")
             stdout.flush()

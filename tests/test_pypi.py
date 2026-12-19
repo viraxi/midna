@@ -1,6 +1,8 @@
+import http.client
 import io
 import json
 import re
+import ssl
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
@@ -76,6 +78,23 @@ def test_unknown_project(monkeypatch: pytest.MonkeyPatch) -> None:
             "could not reach PyPI (timed out)",
         ),
         (None, b"<html>", "PyPI sent a response that is not JSON"),
+        (
+            http.client.RemoteDisconnected("closed"),
+            b"",
+            "could not reach PyPI (closed)",
+        ),
+        (
+            http.client.IncompleteRead(b""),
+            b"",
+            "could not reach PyPI (IncompleteRead(0 bytes read))",
+        ),
+        (ssl.SSLError("bad cert"), b"", "could not reach PyPI ("),
+        (
+            None,
+            b'{"files": [{"upload-time": "yesterday"}]}',
+            "PyPI sent an unexpected response",
+        ),
+        (None, b'{"files": 3}', "PyPI sent an unexpected response"),
     ],
 )
 def test_failures(

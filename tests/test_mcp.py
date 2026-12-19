@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from midna import mcp
 from midna.mcp import handle, serve
 
 MODERN = {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}}
@@ -126,6 +127,28 @@ def test_malformed_messages() -> None:
     }
     bad_params = {"jsonrpc": "2.0", "id": 7, "method": "ping", "params": 3}
     assert handle(bad_params)["error"]["code"] == -32602  # type: ignore[index]
+
+
+def test_meta_must_be_an_object() -> None:
+    error = request("ping", {"_meta": "x"})["error"]
+    assert error["code"] == -32602
+
+
+def test_serve_survives_internal_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(message: Any) -> None:
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(mcp, "handle", broken)
+    stdout = io.StringIO()
+    serve(io.StringIO('{"id": 4, "method": "ping"}\n[1]\n'), stdout)
+    lines = [json.loads(line) for line in stdout.getvalue().splitlines()]
+    assert [line["id"] for line in lines] == [4, None]
+    assert lines[0]["error"] == {
+        "code": -32603,
+        "message": "Internal error",
+    }
 
 
 def test_serve() -> None:

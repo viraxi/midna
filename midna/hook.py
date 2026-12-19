@@ -21,19 +21,22 @@ def decide(event: dict[str, Any]) -> dict[str, Any] | None:
         return None
     command = event.get("tool_input", {}).get("command", "")
     cwd = Path(event.get("cwd") or ".")
-    results = [check(r) for r in packages_to_install(command, cwd)]
+    installs = packages_to_install(command, cwd)
+    results = [check(r) for r in installs.packages]
 
-    blocked = [r for r in results if r.verdict == BLOCK]
-    flagged = blocked or [r for r in results if r.verdict == WARN]
-    if not flagged:
-        return None
+    blocked = [r.summary() for r in results if r.verdict == BLOCK]
     if blocked:
         decision = "deny"
-        header = "midna blocked this install:"
+        lines = ["midna blocked this install:", *blocked]
     else:
+        flagged = [r.summary() for r in results if r.verdict == WARN]
+        # What could not be checked must not pass silently.
+        flagged += [f"not checked: {p}" for p in installs.problems]
+        if not flagged:
+            return None
         decision = "ask"
-        header = "midna found packages that need a look before installing:"
-    reason = "\n".join([header] + [f"- {r.summary()}" for r in flagged])
+        lines = ["midna found packages that need a look:", *flagged]
+    reason = "\n- ".join(lines)
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",

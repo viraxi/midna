@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from . import __version__
 
@@ -46,12 +48,19 @@ def fetch(name: str) -> Project | None:
         if error.code == 404:
             return None
         raise PyPIError(f"PyPI answered HTTP {error.code}") from error
-    except (urllib.error.URLError, TimeoutError) as error:
-        reason = getattr(error, "reason", error)
-        raise PyPIError(f"could not reach PyPI ({reason})") from error
     except ValueError as error:
         raise PyPIError("PyPI sent a response that is not JSON") from error
+    except (OSError, http.client.HTTPException) as error:
+        # URLError, timeouts, resets and TLS errors are all OSErrors.
+        reason = getattr(error, "reason", None) or error
+        raise PyPIError(f"could not reach PyPI ({reason})") from error
+    try:
+        return parse(data, name)
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise PyPIError("PyPI sent an unexpected response") from error
 
+
+def parse(data: dict[str, Any], name: str) -> Project:
     files = data.get("files", [])
     uploads = [
         datetime.fromisoformat(file["upload-time"].replace("Z", "+00:00"))

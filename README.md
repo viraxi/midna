@@ -93,10 +93,10 @@ Declared but never imported: flask
 }
 ```
 
-It recognizes `pip install`, `python -m pip install`, `uv add`, `uv pip install`, `uv tool install`, `uvx`, `poetry add`, `pdm add`, `pipx install` and `pipx run`, including packages listed in `-r requirements.txt` files, inside chained commands (`cd app && pip install ...`).
+It recognizes `pip install`, `python -m pip install`, `uv add`, `uv pip install`, `uv tool install`, `uv run --with`, `uvx`, `poetry add`, `pdm add`, `pipx install` and `pipx run`. It follows chained commands, subshells, `cd`, `sh -c '...'` scripts, and `-r` requirements files including the files they include.
 
 - Any package that would be **blocked**: the command is denied and Claude is told why, with the suggested name.
-- Any package that needs **a look**: you are asked to confirm, with the reasons.
+- Any package that needs **a look**, or anything Midna cannot check (a shell variable such as `"$PKG"`, an unreadable requirements file, a command it cannot parse): you are asked to confirm, with the reasons.
 - Otherwise the hook stays silent and your normal permission settings decide.
 
 ## MCP server
