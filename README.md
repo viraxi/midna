@@ -4,11 +4,15 @@
 
 # Midna
 
-**A dependency firewall for AI coding agents.**
+**Stop AI coding agents from installing hallucinated, misspelled or wrong Python packages.**
 
-Coding agents install Python packages by guessing their names. A guess can be wrong (`pip install sklearn`), invented, or a look-alike that someone registered on PyPI to catch exactly that mistake (`pip install reqeusts`). Nothing checks those installs today.
+![An agent runs pip install requests cv2 reqeusts; midna blocks cv2 and reqeusts and the command is denied; the agent retries with requests and opencv-python, and the install runs](https://raw.githubusercontent.com/viraxi/midna/main/docs/story.gif)
 
-Midna checks a package before the agent installs it, then lets it through, stops it, or points to the right name.
+<sub>Illustration. The verdicts and suggested names are real midna output.</sub>
+
+Coding agents install Python packages by guessing their names. A guess can be an import name (`pip install cv2`), a typo (`pip install reqeusts`) or a package that does not exist. Attackers register such names on PyPI and wait for an agent to install them.
+
+Midna is a dependency firewall for these installs. It checks each package before the agent installs it, then lets it through, stops it, or points to the right name. With Claude Code it runs as a [hook](#claude-code-hook), so every install is checked before it runs.
 
 ## Install
 
