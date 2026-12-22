@@ -28,7 +28,7 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = []
-keywords = ["ai-agents", "supply-chain", "typosquatting", "pypi", "dependencies"]
+keywords = ["ai-agents", "claude-code", "mcp", "supply-chain", "typosquatting", "slopsquatting", "pypi", "pip"]
 
 [project.optional-dependencies]
 dev = [

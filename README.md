@@ -138,15 +138,6 @@ suggestion if there is one. On "warn", tell me the reasons and ask first.
 
 A package that passes is not proven safe: Midna catches wrong, invented and look-alike names, not malicious code inside a real package.
 
-## Roadmap
-
-| Version | What ships |
-| --- | --- |
-| 2.0 | `midna check` and `midna resolve` |
-| 2.1 | `midna hook`: a Claude Code hook that runs the check before every install |
-| 2.2 | `midna mcp`: an MCP server so any agent can call Midna directly |
-| 2.3 | `midna status`: what the project imports, declares, has installed and no longer uses (this release) |
-
 ## Design principles
 
 - **Built for agents first:** JSON output, stable exit codes, no prompts.

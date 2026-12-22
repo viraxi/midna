@@ -2,7 +2,6 @@
 
 ## Reporting Security Vulnerabilities
 
-
 If you discover a security vulnerability in Midna, please help us by reporting it responsibly.
 
 **Please do NOT report security vulnerabilities through public GitHub issues.**
@@ -33,16 +32,14 @@ When reporting a security vulnerability, please include:
 
 Midna implements several security measures:
 
-- **Automated Security Scanning**: Every commit is scanned with Bandit for security issues
-- **Dependency Vulnerability Checks**: Weekly scans for known CVEs in dependencies
+- **Automated Security Scanning**: Every push and pull request to main is scanned with Bandit and pip-audit, and again weekly
 - **No Runtime Dependencies**: Midna uses only the Python standard library
 - **Read-Only by Design**: Midna never installs, removes or runs packages
-- **Code Review**: All changes require review before merging
 
 ### Known Security Considerations
 
 - Midna sends package names to PyPI over HTTPS to look them up
-- Midna reads Python files under paths the user passes to it
+- Midna reads files but never writes them: Python files under paths the user passes, `pyproject.toml` and requirements files (including those named in a checked install command), and the metadata of installed packages for `midna status`
 - A package that Midna allows is not guaranteed safe: checks catch wrong, invented and look-alike names, not malicious code in a real package
 
 ### Responsible Disclosure

@@ -1,80 +1,11 @@
-## Description
+## What and why
 
-Fixes #(issue)
+<!-- What was wrong or missing, and what this changes. Link the issue: Fixes #123 -->
 
-## Type of Change
+## How it was checked
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
-- [ ] Code refactoring
-- [ ] Performance improvement
-- [ ] Test improvements
-- [ ] CI/CD changes
+<!-- The test that covers it, and anything you ran by hand -->
 
-## Changes Made
-
-- 
-- 
-- 
-
-## Testing
-
-- [ ] All existing tests pass
-- [ ] New tests added for new functionality
-- [ ] Manual testing performed
-
-### Test Commands Run
-
-```bash
-pytest
-ruff check .
-ruff format --check .
-mypy midna tests
-```
-
-### Test Results
-
-<!-- Paste relevant test output or describe test results -->
-
-```
-```
-
-## Code Quality Checklist
-
-- [ ] Ruff and mypy pass
-- [ ] Self-review of code completed
-- [ ] Code is commented where necessary
-- [ ] Docstrings added/updated (Google-style format)
-- [ ] No new warnings generated
-- [ ] Commit messages follow conventional commits format
-
-## Documentation
-
-- [ ] README updated (if needed)
-- [ ] CONTRIBUTING.md updated (if needed)
-- [ ] Docstrings updated
-- [ ] Comments added for complex logic
-
-## Breaking Changes
-
-<!-- If this PR introduces breaking changes, describe them here -->
-
-- None
-
-## Additional Notes
-
-<!-- Any additional information reviewers should know -->
-
-## Screenshots (if applicable)
-
-<!-- Screenshots here -->
-
-## Checklist Before Merge
-
-- [ ] PR title follows conventional commits format
-- [ ] All CI checks pass
-- [ ] Code reviewed by at least one maintainer
-- [ ] Branch is up to date with main
-- [ ] No merge conflicts
+- [ ] `ruff format .`, `ruff check .`, `mypy midna tests` and `pytest` pass
+- [ ] New behavior has a test
+- [ ] README updated if commands or output changed
